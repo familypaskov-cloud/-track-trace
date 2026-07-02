@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Track &amp; Trace — Manifest Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16233F;
+    --cream:#F5F1E6;
+    --paper:#FBF9F3;
+    --amber:#C97C2A;
+    --teal:#2E6E62;
+    --rust:#B54A3A;
+    --steel:#6B7686;
+    --line:#DCD5C4;
+    --line-strong:#B8AF99;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--cream);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px 80px;}
+
+  /* MASTHEAD */
+  .masthead{
+    border-bottom:3px solid var(--ink);
+    padding:34px 0 22px;
+    margin-bottom:28px;
+  }
+  .masthead-top{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    gap:20px;flex-wrap:wrap;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--steel);margin:0 0 8px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;font-size:40px;letter-spacing:-0.01em;
+    margin:0;line-height:1.02;text-transform:uppercase;
+  }
+  .doc-id{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;color:var(--steel);text-align:right;
+    line-height:1.6;
+  }
+  .doc-id b{color:var(--ink);}
+
+  /* ROUTE STEPPER */
+  .route{
+    margin-top:26px;
+    display:flex;align-items:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;letter-spacing:.03em;
+    color:var(--steel);
+    overflow-x:auto;
+    padding-bottom:4px;
+  }
+  .route .leg{
+    display:flex;align-items:center;gap:8px;flex-shrink:0;white-space:nowrap;
+  }
+  .route .node{
+    width:7px;height:7px;border-radius:50%;background:var(--ink);flex-shrink:0;
+  }
+  .route .seg{width:34px;height:1px;background:var(--line-strong);flex-shrink:0;}
+  .route .label{padding:2px 0;}
+
+  /* STATS */
+  .stats{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+    background:var(--line-strong);
+    border:1px solid var(--line-strong);
+    margin-bottom:26px;
+  }
+  .stat{background:var(--paper);padding:18px 20px;}
+  .stat .n{
+    font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:700;
+    line-height:1;
+  }
+  .stat .l{
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--steel);margin-top:6px;
+  }
+  .stat.delivered .n{color:var(--teal);}
+  .stat.transit .n{color:var(--amber);}
+  .stat.delayed .n{color:var(--rust);}
+
+  /* CONTROLS */
+  .controls{
+    display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+    margin-bottom:18px;
+  }
+  .search{
+    flex:1;min-width:220px;
+    position:relative;
+  }
+  .search input{
+    width:100%;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13.5px;
+    padding:11px 14px 11px 34px;
+    border:1px solid var(--line-strong);
+    background:var(--paper);
+    color:var(--ink);
+    outline:none;
+  }
+  .search input:focus{border-color:var(--ink);}
+  .search::before{
+    content:"";
+    position:absolute;left:12px;top:50%;transform:translateY(-50%);
+    width:10px;height:10px;border:1.5px solid var(--steel);border-radius:50%;
+  }
+  .search::after{
+    content:"";
+    position:absolute;left:19px;top:calc(50% + 5px);
+    width:6px;height:1.5px;background:var(--steel);
+    transform:rotate(45deg);
+  }
+  .chips{display:flex;gap:8px;flex-wrap:wrap;}
+  .chip{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;letter-spacing:.05em;text-transform:uppercase;
+    padding:9px 14px;
+    border:1px solid var(--line-strong);
+    background:var(--paper);
+    cursor:pointer;
+    color:var(--steel);
+    user-select:none;
+    transition:all .12s ease;
+  }
+  .chip:hover{border-color:var(--ink);color:var(--ink);}
+  .chip.active{background:var(--ink);border-color:var(--ink);color:var(--cream);}
+
+  .select-field{
+    display:flex;flex-direction:column;gap:6px;
+    min-width:190px;
+  }
+  .select-field label{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--steel);
+  }
+  .select-field select{
+    font-family:'IBM Plex Mono',monospace;font-size:12.5px;
+    padding:10px 12px;
+    border:1px solid var(--line-strong);
+    background:var(--paper);
+    color:var(--ink);
+    outline:none;
+    cursor:pointer;
+  }
+  .select-field select:focus{border-color:var(--ink);}
+  .reset-field button{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.05em;
+    text-transform:uppercase;
+    padding:10px 14px;
+    border:1px solid var(--line-strong);
+    background:var(--paper);
+    color:var(--steel);
+    cursor:pointer;
+    transition:all .12s ease;
+  }
+  .reset-field button:hover{border-color:var(--rust);color:var(--rust);}
+
+  /* TABLE */
+  table{width:100%;border-collapse:collapse;}
+  thead th{
+    text-align:left;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--steel);
+    padding:10px 12px;
+    border-bottom:2px solid var(--ink);
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  thead th:hover{color:var(--ink);}
+  thead th .arrow{opacity:0;font-size:9px;margin-left:3px;}
+  thead th.sorted .arrow{opacity:1;}
+  tbody tr.row{
+    border-bottom:1px solid var(--line);
+    cursor:pointer;
+  }
+  tbody tr.row:hover{background:rgba(22,35,63,0.035);}
+  tbody td{padding:13px 12px;font-size:13.5px;vertical-align:middle;}
+  td.ref{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;}
+  td.shipper{font-family:'IBM Plex Mono',monospace;color:var(--steel);font-size:12.5px;}
+  .pill{
+    display:inline-block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
+    padding:4px 9px;border:1px solid;
+  }
+  .pill.Delivered{color:var(--teal);border-color:var(--teal);}
+  .pill.In-Transit{color:var(--amber);border-color:var(--amber);}
+  .pill.Delayed{color:var(--rust);border-color:var(--rust);}
+
+  .prog-cell{width:160px;}
+  .prog-track{
+    width:100%;height:5px;background:var(--line);position:relative;
+  }
+  .prog-fill{height:100%;background:var(--ink);}
+  .prog-fill.Delivered{background:var(--teal);}
+  .prog-fill.In-Transit{background:var(--amber);}
+  .prog-fill.Delayed{background:var(--rust);}
+  .prog-pct{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--steel);
+    margin-top:4px;
+  }
+
+  .chev{color:var(--steel);font-size:11px;transition:transform .15s ease;display:inline-block;}
+  tr.row.open .chev{transform:rotate(90deg);}
+
+  /* DETAIL */
+  tr.detail td{
+    padding:0;border-bottom:1px solid var(--line);
+  }
+  .detail-inner{
+    display:none;
+    padding:22px 12px 28px 12px;
+    background:var(--paper);
+    border-top:1px dashed var(--line-strong);
+  }
+  tr.detail.open .detail-inner{display:block;}
+  .milestones{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
+    gap:0;
+    border:1px solid var(--line);
+  }
+  .milestone{
+    padding:12px 14px;
+    border-right:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+  }
+  .milestone .m-label{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.05em;
+    text-transform:uppercase;color:var(--steel);margin-bottom:6px;
+  }
+  .milestone .m-val{
+    font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:500;
+  }
+  .milestone .m-val.empty{color:var(--line-strong);}
+  .milestone.done{border-left:2px solid var(--teal);}
+  .milestone.late{border-left:2px solid var(--rust);}
+
+  footer{
+    margin-top:36px;padding-top:18px;border-top:1px solid var(--line-strong);
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--steel);
+    display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  }
+
+  .empty-state{
+    padding:60px 20px;text-align:center;color:var(--steel);
+    font-family:'IBM Plex Mono',monospace;font-size:13px;
+  }
+
+  @media (max-width:640px){
+    h1{font-size:28px;}
+    .masthead-top{flex-direction:column;align-items:flex-start;}
+    .doc-id{text-align:left;}
+    .stats{grid-template-columns:repeat(2,1fr);}
+    .prog-cell{display:none;}
+    td.shipper{display:none;}
+    thead th:nth-child(4){display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div class="masthead-top">
+      <div>
+        <p class="eyebrow">Shipment Manifest / Live Status</p>
+        <h1>Track &amp; Trace</h1>
+      </div>
+      <div class="doc-id">
+        Route: <b>ES → PL → Customs → BR → RU</b><br>
+        Records: <b id="doc-count">—</b> shipments
+      </div>
+    </div>
+    <div class="route" id="route-diagram"></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="n" id="stat-total">0</div>
+      <div class="l">Total Shipments</div>
+    </div>
+    <div class="stat transit">
+      <div class="n" id="stat-transit">0</div>
+      <div class="l">In Transit</div>
+    </div>
+    <div class="stat delayed">
+      <div class="n" id="stat-delayed">0</div>
+      <div class="l">Delayed</div>
+    </div>
+    <div class="stat delivered">
+      <div class="n" id="stat-delivered">0</div>
+      <div class="l">Delivered</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="search">
+      <input id="search" type="text" placeholder="Search by SSL reference or shipper reference…">
+    </div>
+    <div class="chips" id="chips">
+      <div class="chip active" data-filter="All">All</div>
+      <div class="chip" data-filter="In Transit">In Transit</div>
+      <div class="chip" data-filter="Delayed">Delayed</div>
+      <div class="chip" data-filter="Delivered">Delivered</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="select-field">
+      <label for="ssl-filter">SSL Ref</label>
+      <select id="ssl-filter"><option value="">All SSL refs</option></select>
+    </div>
+    <div class="select-field">
+      <label for="shipper-filter">Shipper Ref</label>
+      <select id="shipper-filter"><option value="">All shipper refs</option></select>
+    </div>
+    <div class="select-field reset-field">
+      <label>&nbsp;</label>
+      <button id="clear-filters" type="button">Clear filters</button>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th data-key="SSL REF">SSL Ref <span class="arrow">▾</span></th>
+        <th data-key="Shippers Reference">Shipper Ref <span class="arrow">▾</span></th>
+        <th data-key="_status">Status <span class="arrow">▾</span></th>
+        <th data-key="_stage">Current Stage <span class="arrow">▾</span></th>
+        <th data-key="_progress">Progress <span class="arrow">▾</span></th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div class="empty-state" id="empty-state" style="display:none;">No shipments match your search.</div>
+
+  <footer>
+    <span>Manifest data supplied by shipper — updated periodically from source file.</span>
+    <span id="gen-date"></span>
+  </footer>
+
+</div>
+
+<script>
+const DATA = {"headers": ["SSL REF", "Shippers Reference", "Truck ES>PL", "Arrival to Llica", "Loaded in Llica", "Departure from Llica", "ETA Garwolin", "ATA  Garwolin", "Inbound inspection", "ETA start of labeling", "ATA start of labeling", "ETA end of labeling", "ATA end of labeling", "Outbound inspection", "ETD Garwolin", "ATD Garwolin", "ETA Customs", "TRUCK PL>BR", "TRUCK BR>RU", "ATA CST", "ATD WH"], "rows": [{"SSL REF": "DRUSJ26010015", "Shippers Reference": "MNG 9025+212 ", "Truck ES>PL": null, "Arrival to Llica": "2025-12-18", "Loaded in Llica": "2025-12-18", "Departure from Llica": "2025-12-18", "ETA Garwolin": "2025-12-24", "ATA  Garwolin": "2025-12-24", "Inbound inspection": "2026-12-29", "ETA start of labeling": "2026-01-05", "ATA start of labeling": "2026-01-05", "ETA end of labeling": "2026-01-05", "ATA end of labeling": "2026-01-05", "Outbound inspection": "2026-01-08", "ETD Garwolin": "2026-01-08", "ATD Garwolin": "2026-01-08", "ETA Customs": "2026-01-11", "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": "2026-01-11", "ATD WH": "3", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26010016", "Shippers Reference": "MNG 213", "Truck ES>PL": null, "Arrival to Llica": "2026-12-30", "Loaded in Llica": "2026-12-30", "Departure from Llica": "2026-12-30", "ETA Garwolin": "2026-01-02", "ATA  Garwolin": "2026-01-02", "Inbound inspection": "2026-01-05", "ETA start of labeling": "2026-01-05", "ATA start of labeling": "2026-01-07", "ETA end of labeling": "2026-01-08", "ATA end of labeling": "2026-01-12", "Outbound inspection": "2026-01-12", "ETD Garwolin": "2026-01-12", "ATD Garwolin": "2026-01-12", "ETA Customs": "2026-01-16", "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": "2026-01-17", "ATD WH": "5", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26010017", "Shippers Reference": "MNG 9026", "Truck ES>PL": null, "Arrival to Llica": "2026-12-30", "Loaded in Llica": "2026-12-30", "Departure from Llica": "2026-12-30", "ETA Garwolin": "2026-01-02", "ATA  Garwolin": "2026-01-02", "Inbound inspection": "2026-01-05", "ETA start of labeling": "2026-01-05", "ATA start of labeling": "2026-01-05", "ETA end of labeling": "2026-01-07", "ATA end of labeling": "2026-01-07", "Outbound inspection": "2026-01-12", "ETD Garwolin": "2026-01-13", "ATD Garwolin": "2026-01-13", "ETA Customs": null, "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": null, "ATD WH": null, "_status": "In Transit", "_progress": 76}, {"SSL REF": "DRUSJ26010020", "Shippers Reference": "MNG 9028+214", "Truck ES>PL": null, "Arrival to Llica": "2026-01-14", "Loaded in Llica": "2026-01-14", "Departure from Llica": "2026-01-15", "ETA Garwolin": "2026-01-20", "ATA  Garwolin": "2026-01-20", "Inbound inspection": "2026-01-20", "ETA start of labeling": "2026-01-20", "ATA start of labeling": "2026-01-21", "ETA end of labeling": "2026-01-22", "ATA end of labeling": "2026-01-21", "Outbound inspection": "2026-01-26", "ETD Garwolin": "2026-01-26", "ATD Garwolin": "2026-01-26", "ETA Customs": null, "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": null, "ATD WH": null, "_status": "In Transit", "_progress": 76}, {"SSL REF": "DRUSJ26010021", "Shippers Reference": "MNG 9027", "Truck ES>PL": null, "Arrival to Llica": null, "Loaded in Llica": null, "Departure from Llica": null, "ETA Garwolin": "2026-01-16", "ATA  Garwolin": "2026-01-16", "Inbound inspection": "2026-01-16", "ETA start of labeling": "2026-01-19", "ATA start of labeling": "2026-01-19", "ETA end of labeling": "2026-01-20", "ATA end of labeling": "2026-01-21", "Outbound inspection": "2026-01-21", "ETD Garwolin": "2026-01-21", "ATD Garwolin": "2026-01-21", "ETA Customs": "2026-01-25", "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": "2026-01-25", "ATD WH": "4", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26010024", "Shippers Reference": "MNG 9030", "Truck ES>PL": null, "Arrival to Llica": "2026-01-23", "Loaded in Llica": "2026-01-23", "Departure from Llica": "2026-01-23", "ETA Garwolin": "2026-01-28", "ATA  Garwolin": "2026-01-28", "Inbound inspection": "2026-01-28", "ETA start of labeling": "2026-01-29", "ATA start of labeling": "2026-01-29", "ETA end of labeling": "2026-02-02", "ATA end of labeling": "2026-01-30", "Outbound inspection": "2026-02-02", "ETD Garwolin": "2026-02-02", "ATD Garwolin": "2026-02-02", "ETA Customs": null, "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": null, "ATD WH": null, "_status": "In Transit", "_progress": 76}, {"SSL REF": "DRUSJ26020012", "Shippers Reference": "MNG 9033", "Truck ES>PL": null, "Arrival to Llica": "2026-02-11", "Loaded in Llica": "2026-02-11", "Departure from Llica": "2026-02-11", "ETA Garwolin": "2026-02-17", "ATA  Garwolin": "2026-02-17", "Inbound inspection": "2026-02-17", "ETA start of labeling": "2026-02-18", "ATA start of labeling": "2026-02-18", "ETA end of labeling": "2026-02-20", "ATA end of labeling": "2026-02-20", "Outbound inspection": "2026-02-20", "ETD Garwolin": "2026-02-25", "ATD Garwolin": "2026-02-26", "ETA Customs": "2026-03-02", "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": "2026-03-02", "ATD WH": "4", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26020016", "Shippers Reference": "MNG 217", "Truck ES>PL": null, "Arrival to Llica": "2026-02-19", "Loaded in Llica": "2026-02-19", "Departure from Llica": "2026-02-20", "ETA Garwolin": "2026-02-25", "ATA  Garwolin": "2026-02-25", "Inbound inspection": "2026-02-25", "ETA start of labeling": "2026-02-25", "ATA start of labeling": "2026-02-25", "ETA end of labeling": "2026-03-04", "ATA end of labeling": "2026-03-02", "Outbound inspection": "2026-03-06", "ETD Garwolin": "2026-03-09", "ATD Garwolin": "2026-03-06", "ETA Customs": "2026-03-12", "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": "2026-03-12", "ATD WH": "6", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26020017", "Shippers Reference": "MNG 218", "Truck ES>PL": null, "Arrival to Llica": "2026-02-24", "Loaded in Llica": "2026-02-24", "Departure from Llica": "2026-02-25", "ETA Garwolin": "2026-03-02", "ATA  Garwolin": "2026-03-02", "Inbound inspection": "2026-03-02", "ETA start of labeling": "2026-03-03", "ATA start of labeling": "2026-03-03", "ETA end of labeling": "2026-03-04", "ATA end of labeling": "2026-03-05", "Outbound inspection": "2026-03-06", "ETD Garwolin": "2026-03-09", "ATD Garwolin": "2026-03-06", "ETA Customs": "2026-03-12", "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": "2026-03-12", "ATD WH": "6", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26030003", "Shippers Reference": "MNG 9035", "Truck ES>PL": null, "Arrival to Llica": "2026-03-03", "Loaded in Llica": "2026-03-03", "Departure from Llica": "2026-03-04", "ETA Garwolin": "2026-03-09", "ATA  Garwolin": "2026-03-10", "Inbound inspection": "2026-03-10", "ETA start of labeling": "2026-03-10", "ATA start of labeling": "2026-03-11", "ETA end of labeling": "2026-03-11", "ATA end of labeling": "2026-03-12", "Outbound inspection": "2026-03-12", "ETD Garwolin": "2026-03-12", "ATD Garwolin": "2026-03-13", "ETA Customs": "2026-03-17", "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": "2026-03-17", "ATD WH": "4", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26030007", "Shippers Reference": "MNG 220", "Truck ES>PL": null, "Arrival to Llica": "2026-03-10", "Loaded in Llica": "2026-03-10", "Departure from Llica": "2026-03-10", "ETA Garwolin": "2026-03-13", "ATA  Garwolin": "2026-03-13", "Inbound inspection": "2026-03-13", "ETA start of labeling": "2026-03-16", "ATA start of labeling": "2026-03-16", "ETA end of labeling": "2026-03-17", "ATA end of labeling": "2026-03-17", "Outbound inspection": "2026-03-20", "ETD Garwolin": "2026-03-20", "ATD Garwolin": "2026-03-20", "ETA Customs": "2026-03-24", "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": "2026-03-24", "ATD WH": "4", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26030008", "Shippers Reference": "MNG 221", "Truck ES>PL": null, "Arrival to Llica": "2026-03-12", "Loaded in Llica": "2026-03-12", "Departure from Llica": "2026-03-13", "ETA Garwolin": "2026-03-18", "ATA  Garwolin": "2026-03-18", "Inbound inspection": "2026-03-18", "ETA start of labeling": "2026-03-19", "ATA start of labeling": "2026-03-19", "ETA end of labeling": "2026-03-20", "ATA end of labeling": "2026-03-19", "Outbound inspection": "2026-03-20", "ETD Garwolin": "2026-03-20", "ATD Garwolin": "2026-03-20", "ETA Customs": "2026-03-24", "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": "2026-03-24", "ATD WH": "4", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26040001", "Shippers Reference": "MNG 9040", "Truck ES>PL": "WGM3801M/WGM1969S", "Arrival to Llica": "2026-04-01", "Loaded in Llica": "2026-04-01", "Departure from Llica": "2026-04-01", "ETA Garwolin": "2026-04-07", "ATA  Garwolin": "2026-04-07", "Inbound inspection": "2026-04-07", "ETA start of labeling": "2026-04-07", "ATA start of labeling": "2026-04-07", "ETA end of labeling": "2026-04-09", "ATA end of labeling": "2026-04-10", "Outbound inspection": "2026-04-10", "ETD Garwolin": "2026-04-13", "ATD Garwolin": "2026-04-14", "ETA Customs": "2026-04-17", "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": null, "ATD WH": null, "_status": "In Transit", "_progress": 81}, {"SSL REF": "DRUSJ26040004", "Shippers Reference": "MNG 223", "Truck ES>PL": "GDA1031E/ WND87G1", "Arrival to Llica": "2026-04-10", "Loaded in Llica": "2026-04-10", "Departure from Llica": "2026-04-10", "ETA Garwolin": "2026-04-15", "ATA  Garwolin": "2026-04-16", "Inbound inspection": "2026-04-15", "ETA start of labeling": "2026-04-15", "ATA start of labeling": "2026-04-17", "ETA end of labeling": "2026-04-20", "ATA end of labeling": "2026-04-23", "Outbound inspection": "2026-04-23", "ETD Garwolin": "2026-04-23", "ATD Garwolin": "2026-04-24", "ETA Customs": "2026-04-26", "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": null, "ATD WH": null, "_status": "In Transit", "_progress": 81}, {"SSL REF": "DRUSJ26040005", "Shippers Reference": "MNG 9041/MNG 224 ", "Truck ES>PL": "WGM5510H / WZ596JH", "Arrival to Llica": "2026-04-14", "Loaded in Llica": "2026-04-14", "Departure from Llica": "2026-04-14", "ETA Garwolin": "2026-04-20", "ATA  Garwolin": "2026-04-17", "Inbound inspection": "2026-04-20", "ETA start of labeling": "2026-04-21", "ATA start of labeling": "2026-04-23", "ETA end of labeling": "2026-04-24", "ATA end of labeling": "2026-04-27", "Outbound inspection": "2026-04-28", "ETD Garwolin": "2026-04-28", "ATD Garwolin": "2026-04-30", "ETA Customs": null, "TRUCK PL>BR": "WLS34847 / 3TA7521 ", "TRUCK BR>RU": "A438MH67/3TA7521 ", "ATA CST": "2026-05-02", "ATD WH": "2", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26040006", "Shippers Reference": "MNG 225", "Truck ES>PL": "WMA51250 / WMA95FT", "Arrival to Llica": "2026-04-16", "Loaded in Llica": "2026-04-16", "Departure from Llica": "2026-04-16", "ETA Garwolin": "2026-04-21", "ATA  Garwolin": "2026-04-21", "Inbound inspection": "2026-04-21", "ETA start of labeling": "2026-04-28", "ATA start of labeling": "2026-04-28", "ETA end of labeling": "2026-05-05", "ATA end of labeling": "2026-05-05", "Outbound inspection": "2026-05-05", "ETD Garwolin": "2026-05-05", "ATD Garwolin": "2026-05-06", "ETA Customs": "2026-05-09", "TRUCK PL>BR": "BI479GK /3TA7840", "TRUCK BR>RU": "M289HM67/3TA7840", "ATA CST": "2026-05-09", "ATD WH": "3", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26040007", "Shippers Reference": "MNG 9042", "Truck ES>PL": "WND 5019E / WND 90A4 ", "Arrival to Llica": "2026-04-17", "Loaded in Llica": "2026-04-17", "Departure from Llica": "2026-04-20", "ETA Garwolin": "2026-04-22", "ATA  Garwolin": "2026-04-23", "Inbound inspection": "2026-04-23", "ETA start of labeling": "2026-05-05", "ATA start of labeling": "2026-05-05", "ETA end of labeling": "2026-05-07", "ATA end of labeling": "2026-05-07", "Outbound inspection": "2026-05-21", "ETD Garwolin": "2026-05-21", "ATD Garwolin": "2026-05-21", "ETA Customs": "2026-05-26", "TRUCK PL>BR": "BI824FE /3TD1696", "TRUCK BR>RU": "\u0412359\u0423\u041a197/3TD1696", "ATA CST": "2026-05-26", "ATD WH": null, "_status": "In Transit", "_progress": 95}, {"SSL REF": "DRUSJ26040008", "Shippers Reference": "MNG 9043+226", "Truck ES>PL": "WGM5510H / WMA42GJ", "Arrival to Llica": "2026-04-27", "Loaded in Llica": "2026-04-27", "Departure from Llica": "2026-04-27", "ETA Garwolin": "2026-05-04", "ATA  Garwolin": "2026-05-04", "Inbound inspection": "2026-05-05", "ETA start of labeling": "2026-05-08", "ATA start of labeling": "2026-05-08", "ETA end of labeling": "2026-05-11", "ATA end of labeling": "2026-05-12", "Outbound inspection": "2026-05-12", "ETD Garwolin": "2026-05-12", "ATD Garwolin": "2026-05-13", "ETA Customs": "2026-05-16", "TRUCK PL>BR": "BI455GK/3TA7708", "TRUCK BR>RU": "\u041c267\u041c\u042267/3TA7708", "ATA CST": "2026-05-16", "ATD WH": null, "_status": "In Transit", "_progress": 95}, {"SSL REF": "DRUSJ26050001", "Shippers Reference": "MNG 9044/MNG 227", "Truck ES>PL": "WGM69675 / WZ596JH", "Arrival to Llica": "2026-05-07", "Loaded in Llica": "2026-05-07", "Departure from Llica": "2026-05-07", "ETA Garwolin": "2026-05-13", "ATA  Garwolin": "2026-05-13", "Inbound inspection": "2026-05-14", "ETA start of labeling": "2026-05-14", "ATA start of labeling": "2026-05-15", "ETA end of labeling": "2026-05-18", "ATA end of labeling": "2026-05-18", "Outbound inspection": "2026-05-19", "ETD Garwolin": "2026-05-19", "ATD Garwolin": "2026-05-20", "ETA Customs": "2026-05-23", "TRUCK PL>BR": "BI209GK /3TA7871", "TRUCK BR>RU": "E445HK67/3TA7871", "ATA CST": "2026-05-23", "ATD WH": null, "_status": "In Transit", "_progress": 95}, {"SSL REF": "DRUSJ26050007", "Shippers Reference": "MNG 9045", "Truck ES>PL": "WMA45380 / WMA64EN \u00a0", "Arrival to Llica": "2026-05-22", "Loaded in Llica": "2026-05-22", "Departure from Llica": "2026-05-22", "ETA Garwolin": "2026-05-27", "ATA  Garwolin": "2026-05-27", "Inbound inspection": "2026-05-27", "ETA start of labeling": "2026-06-01", "ATA start of labeling": "2026-06-03", "ETA end of labeling": "2026-06-09", "ATA end of labeling": "2026-06-09", "Outbound inspection": "2026-06-10", "ETD Garwolin": "2026-06-10", "ATD Garwolin": "2026-06-19", "ETA Customs": "2026-06-23", "TRUCK PL>BR": "BI481ER/3TA7839", "TRUCK BR>RU": "\u041e627\u041d\u042367/3TA7839 ", "ATA CST": "2026-06-23", "ATD WH": "2026-06-26", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26050008", "Shippers Reference": "MNG 9046+228", "Truck ES>PL": "WGM9876A / WPR8465K", "Arrival to Llica": "2026-05-22", "Loaded in Llica": "2026-05-22", "Departure from Llica": "2026-05-23", "ETA Garwolin": "2026-05-27", "ATA  Garwolin": "2026-05-27", "Inbound inspection": "2026-05-27", "ETA start of labeling": null, "ATA start of labeling": null, "ETA end of labeling": null, "ATA end of labeling": null, "Outbound inspection": "2026-06-01", "ETD Garwolin": "2026-06-01", "ATD Garwolin": "2026-06-01", "ETA Customs": "2026-06-04", "TRUCK PL>BR": "BI479GK /3TA7809", "TRUCK BR>RU": "\u041c957\u0412\u041567/ 3TA7809", "ATA CST": "2026-06-04", "ATD WH": "2026-06-06", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26060007", "Shippers Reference": "MNG 9047+229", "Truck ES>PL": "WGM9715A / WPR 8465K ", "Arrival to Llica": "2026-06-05", "Loaded in Llica": "2026-06-05", "Departure from Llica": "2026-06-05", "ETA Garwolin": "2026-06-10", "ATA  Garwolin": "2026-06-10", "Inbound inspection": "2026-06-10", "ETA start of labeling": "2026-06-12", "ATA start of labeling": "2026-06-12", "ETA end of labeling": "2026-06-12", "ATA end of labeling": "2026-06-15", "Outbound inspection": "2026-06-15", "ETD Garwolin": "2026-06-15", "ATD Garwolin": "2026-06-18", "ETA Customs": "2026-06-21", "TRUCK PL>BR": "BI824FE/3TA7802", "TRUCK BR>RU": "B467MX67/3TA7802", "ATA CST": "2026-06-20", "ATD WH": "2026-06-24", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26050008", "Shippers Reference": "MNG 9046+228", "Truck ES>PL": "WGM9876A / WPR8465K", "Arrival to Llica": "2026-05-22", "Loaded in Llica": "2026-05-22", "Departure from Llica": "2026-05-23", "ETA Garwolin": "2026-05-27", "ATA  Garwolin": "2026-05-27", "Inbound inspection": "2026-05-27", "ETA start of labeling": null, "ATA start of labeling": null, "ETA end of labeling": null, "ATA end of labeling": null, "Outbound inspection": "2026-06-01", "ETD Garwolin": "2026-06-01", "ATD Garwolin": "2026-06-01", "ETA Customs": "2026-06-04", "TRUCK PL>BR": "BI479GK /3TA7809", "TRUCK BR>RU": "\u041c957\u0412\u041567/ 3TA7809", "ATA CST": "2026-06-04", "ATD WH": "2026-06-06", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26060007", "Shippers Reference": "MNG 9047+229", "Truck ES>PL": "WGM9715A / WPR 8465K ", "Arrival to Llica": "2026-06-05", "Loaded in Llica": "2026-06-05", "Departure from Llica": "2026-06-05", "ETA Garwolin": "2026-06-10", "ATA  Garwolin": "2026-06-10", "Inbound inspection": "2026-06-10", "ETA start of labeling": "2026-06-12", "ATA start of labeling": "2026-06-12", "ETA end of labeling": "2026-06-12", "ATA end of labeling": "2026-06-15", "Outbound inspection": "2026-06-15", "ETD Garwolin": "2026-06-15", "ATD Garwolin": "2026-06-18", "ETA Customs": "2026-06-21", "TRUCK PL>BR": "BI824FE/3TA7802", "TRUCK BR>RU": "B467MX67/3TA7802", "ATA CST": "2026-06-20", "ATD WH": "2026-06-24", "_status": "Delivered", "_progress": 100}, {"SSL REF": "DRUSJ26060008", "Shippers Reference": "MNG 230", "Truck ES>PL": "WGM3655N/ WZ924JH", "Arrival to Llica": "2026-06-15", "Loaded in Llica": "2026-06-15", "Departure from Llica": "2026-06-16", "ETA Garwolin": "2026-06-19", "ATA  Garwolin": "2026-06-19", "Inbound inspection": "2026-06-19", "ETA start of labeling": "2026-06-22", "ATA start of labeling": "2026-06-22", "ETA end of labeling": "2026-06-23", "ATA end of labeling": "2026-06-24", "Outbound inspection": "2026-06-24", "ETD Garwolin": "2026-06-24", "ATD Garwolin": "2026-06-25", "ETA Customs": "2026-06-29", "TRUCK PL>BR": "BI383GK /89ACS07", "TRUCK BR>RU": "\u0412467MX67/89ACS07", "ATA CST": "2026-06-30", "ATD WH": null, "_status": "In Transit", "_progress": 95}, {"SSL REF": "DRUSJ26060011", "Shippers Reference": "MNG 9048+231", "Truck ES>PL": "WGM76329/WMA29GJ", "Arrival to Llica": "2026-06-18", "Loaded in Llica": "2026-06-19", "Departure from Llica": "2026-06-19", "ETA Garwolin": "2026-06-24", "ATA  Garwolin": "2026-06-24", "Inbound inspection": "2026-06-24", "ETA start of labeling": "2026-06-25", "ATA start of labeling": "2026-06-25", "ETA end of labeling": "2026-06-26", "ATA end of labeling": "2026-06-26", "Outbound inspection": "2026-06-29", "ETD Garwolin": "2026-06-29", "ATD Garwolin": null, "ETA Customs": null, "TRUCK PL>BR": " BI479GK /3TA7807", "TRUCK BR>RU": null, "ATA CST": null, "ATD WH": null, "_status": "In Transit", "_progress": 86}, {"SSL REF": "DRUSJ26060014", "Shippers Reference": "MNG 232", "Truck ES>PL": "WGM1881G/WGM5681S", "Arrival to Llica": "2026-06-22", "Loaded in Llica": "2026-06-22", "Departure from Llica": "2026-06-23", "ETA Garwolin": "2026-06-26", "ATA  Garwolin": "2026-06-26", "Inbound inspection": "2026-06-26", "ETA start of labeling": "2026-06-29", "ATA start of labeling": "2026-06-29", "ETA end of labeling": "2026-07-01", "ATA end of labeling": null, "Outbound inspection": "2026-07-01", "ETD Garwolin": "2026-07-01", "ATD Garwolin": null, "ETA Customs": null, "TRUCK PL>BR": "BI383GK /3TA7802", "TRUCK BR>RU": null, "ATA CST": null, "ATD WH": null, "_status": "Delayed", "_progress": 86}, {"SSL REF": "DRUSJ26060015", "Shippers Reference": "MNG 9049", "Truck ES>PL": "WGM1884G/WGM7714R", "Arrival to Llica": "2026-06-23", "Loaded in Llica": "2026-06-23", "Departure from Llica": "2026-06-23", "ETA Garwolin": "2026-06-29", "ATA  Garwolin": "2026-06-29", "Inbound inspection": "2026-06-29", "ETA start of labeling": "2026-07-02", "ATA start of labeling": null, "ETA end of labeling": "2026-07-03", "ATA end of labeling": null, "Outbound inspection": "2026-07-06", "ETD Garwolin": "2026-07-06", "ATD Garwolin": null, "ETA Customs": null, "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": null, "ATD WH": null, "_status": "In Transit", "_progress": 71}, {"SSL REF": "DRUSJ26060016", "Shippers Reference": "MNG 9050+233", "Truck ES>PL": "GDA1031E/GKWEU86", "Arrival to Llica": "2026-06-25", "Loaded in Llica": "2026-06-25", "Departure from Llica": "2026-06-26", "ETA Garwolin": "2026-06-30", "ATA  Garwolin": "2026-06-30", "Inbound inspection": "2026-06-30", "ETA start of labeling": "2026-07-06", "ATA start of labeling": null, "ETA end of labeling": "2026-07-07", "ATA end of labeling": null, "Outbound inspection": "2026-07-08", "ETD Garwolin": "2026-07-08", "ATD Garwolin": null, "ETA Customs": null, "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": null, "ATD WH": null, "_status": "In Transit", "_progress": 71}, {"SSL REF": "DRUSJ26060017", "Shippers Reference": "MNG 9051", "Truck ES>PL": "ELC58377/ELC119AF", "Arrival to Llica": "2026-06-26", "Loaded in Llica": "2026-06-26", "Departure from Llica": "2026-06-26", "ETA Garwolin": "2026-06-29", "ATA  Garwolin": "2026-06-29", "Inbound inspection": "2026-06-29", "ETA start of labeling": "2026-06-30", "ATA start of labeling": "2026-06-30", "ETA end of labeling": "2026-07-01", "ATA end of labeling": null, "Outbound inspection": "2026-07-03", "ETD Garwolin": "2026-07-03", "ATD Garwolin": null, "ETA Customs": null, "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": null, "ATD WH": null, "_status": "Delayed", "_progress": 71}, {"SSL REF": "DRUSJ26060021", "Shippers Reference": "MNG 234", "Truck ES>PL": "WND7468F/WPR8560K", "Arrival to Llica": "2026-06-26", "Loaded in Llica": "2026-06-29", "Departure from Llica": "2026-06-29", "ETA Garwolin": "2026-07-03", "ATA  Garwolin": null, "Inbound inspection": null, "ETA start of labeling": null, "ATA start of labeling": null, "ETA end of labeling": null, "ATA end of labeling": null, "Outbound inspection": null, "ETD Garwolin": null, "ATD Garwolin": null, "ETA Customs": null, "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": null, "ATD WH": null, "_status": "In Transit", "_progress": 33}, {"SSL REF": "DRUSJ26060022", "Shippers Reference": "MNG 235", "Truck ES>PL": "WGM69675 / WPR8487K", "Arrival to Llica": "2026-06-29", "Loaded in Llica": "2026-06-29", "Departure from Llica": "2026-06-29", "ETA Garwolin": "2026-07-03", "ATA  Garwolin": null, "Inbound inspection": null, "ETA start of labeling": null, "ATA start of labeling": null, "ETA end of labeling": null, "ATA end of labeling": null, "Outbound inspection": null, "ETD Garwolin": null, "ATD Garwolin": null, "ETA Customs": null, "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": null, "ATD WH": null, "_status": "In Transit", "_progress": 33}, {"SSL REF": "DRUSJ26070003", "Shippers Reference": "MNG 9053", "Truck ES>PL": "WGM69772/ WGM58084", "Arrival to Llica": "2026-07-02", "Loaded in Llica": null, "Departure from Llica": null, "ETA Garwolin": null, "ATA  Garwolin": null, "Inbound inspection": null, "ETA start of labeling": null, "ATA start of labeling": null, "ETA end of labeling": null, "ATA end of labeling": null, "Outbound inspection": null, "ETD Garwolin": null, "ATD Garwolin": null, "ETA Customs": null, "TRUCK PL>BR": null, "TRUCK BR>RU": null, "ATA CST": null, "ATD WH": null, "_status": "In Transit", "_progress": 19}]}
+;
+
+const ROUTE_STEPS = ['ES>PL','Llica','Garwolin','Customs','PL>BR','BR>RU','Warehouse'];
+
+// milestone display config: [key, label]
+const MILESTONE_FIELDS = [
+  ['Truck ES>PL','Truck ES → PL'],
+  ['Arrival to Llica','Arrival — Llica'],
+  ['Loaded in Llica','Loaded — Llica'],
+  ['Departure from Llica','Departure — Llica'],
+  ['ETA Garwolin','ETA — Garwolin'],
+  ['ATA  Garwolin','ATA — Garwolin'],
+  ['Inbound inspection','Inbound Inspection'],
+  ['ETA start of labeling','ETA Start Labeling'],
+  ['ATA start of labeling','ATA Start Labeling'],
+  ['ETA end of labeling','ETA End Labeling'],
+  ['ATA end of labeling','ATA End Labeling'],
+  ['Outbound inspection','Outbound Inspection'],
+  ['ETD Garwolin','ETD Garwolin'],
+  ['ATD Garwolin','ATD Garwolin'],
+  ['ETA Customs','ETA Customs'],
+  ['TRUCK PL>BR','Truck PL → BR'],
+  ['TRUCK BR>RU','Truck BR → RU'],
+  ['ATA CST','ATA Customs'],
+  ['ATD WH','ATD Warehouse'],
+];
+
+function stageOf(row){
+  let last = null;
+  for(const [key,label] of MILESTONE_FIELDS){
+    if(row[key]) last = label;
+  }
+  return last || 'Not yet started';
+}
+
+DATA.rows.forEach(r => r._stage = stageOf(r));
+
+let state = { filter:'All', query:'', sortKey:null, sortDir:1, open:new Set(), sslRef:'', shipperRef:'' };
+
+function renderRoute(){
+  const el = document.getElementById('route-diagram');
+  el.innerHTML = ROUTE_STEPS.map((s,i) => {
+    const node = `<span class="node"></span><span class="label">${s}</span>`;
+    const seg = i < ROUTE_STEPS.length-1 ? '<span class="seg"></span>' : '';
+    return `<span class="leg">${node}</span>${seg}`;
+  }).join('');
+}
+
+function populateFilters(){
+  const sslSel = document.getElementById('ssl-filter');
+  const shipperSel = document.getElementById('shipper-filter');
+  const sslValues = [...new Set(DATA.rows.map(r=>r['SSL REF']).filter(Boolean))].sort();
+  const shipperValues = [...new Set(DATA.rows.map(r=>r['Shippers Reference']).filter(Boolean).map(s=>s.trim()))].sort();
+  sslValues.forEach(v=>{
+    const o = document.createElement('option');
+    o.value = v; o.textContent = v;
+    sslSel.appendChild(o);
+  });
+  shipperValues.forEach(v=>{
+    const o = document.createElement('option');
+    o.value = v; o.textContent = v;
+    shipperSel.appendChild(o);
+  });
+}
+
+function computeStats(){
+  const total = DATA.rows.length;
+  const delivered = DATA.rows.filter(r=>r._status==='Delivered').length;
+  const transit = DATA.rows.filter(r=>r._status==='In Transit').length;
+  const delayed = DATA.rows.filter(r=>r._status==='Delayed').length;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-transit').textContent = transit;
+  document.getElementById('stat-delayed').textContent = delayed;
+  document.getElementById('stat-delivered').textContent = delivered;
+  document.getElementById('doc-count').textContent = total;
+}
+
+function statusClass(s){ return s.replace(/\s+/g,'-'); }
+
+function filteredRows(){
+  let rows = DATA.rows.slice();
+  if(state.filter !== 'All'){
+    rows = rows.filter(r => r._status === state.filter);
+  }
+  if(state.sslRef){
+    rows = rows.filter(r => r['SSL REF'] === state.sslRef);
+  }
+  if(state.shipperRef){
+    rows = rows.filter(r => (r['Shippers Reference']||'').trim() === state.shipperRef);
+  }
+  if(state.query){
+    const q = state.query.toLowerCase();
+    rows = rows.filter(r =>
+      (r['SSL REF']||'').toLowerCase().includes(q) ||
+      (r['Shippers Reference']||'').toLowerCase().includes(q)
+    );
+  }
+  if(state.sortKey){
+    rows.sort((a,b)=>{
+      let av = a[state.sortKey], bv = b[state.sortKey];
+      if(av == null) av='';
+      if(bv == null) bv='';
+      if(typeof av === 'number' && typeof bv === 'number') return (av-bv)*state.sortDir;
+      return String(av).localeCompare(String(bv)) * state.sortDir;
+    });
+  }
+  return rows;
+}
+
+function fieldRowHTML(row){
+  return MILESTONE_FIELDS.map(([key,label])=>{
+    const val = row[key];
+    let cls = 'milestone';
+    if(val) cls += ' done';
+    if(key.startsWith('ETA') && !val){ /* pending, no special class */ }
+    return `<div class="${cls}">
+      <div class="m-label">${label}</div>
+      <div class="m-val ${val?'':'empty'}">${val || '—'}</div>
+    </div>`;
+  }).join('');
+}
+
+function render(){
+  const rows = filteredRows();
+  const tbody = document.getElementById('tbody');
+  const emptyState = document.getElementById('empty-state');
+  if(rows.length === 0){
+    tbody.innerHTML = '';
+    emptyState.style.display = 'block';
+    return;
+  }
+  emptyState.style.display = 'none';
+
+  tbody.innerHTML = rows.map((r,i) => {
+    const sc = statusClass(r._status);
+    const isOpen = state.open.has(r['SSL REF']);
+    return `
+    <tr class="row ${isOpen?'open':''}" data-ref="${r['SSL REF']}">
+      <td class="ref">${r['SSL REF']||'—'}</td>
+      <td class="shipper">${r['Shippers Reference']||'—'}</td>
+      <td><span class="pill ${sc}">${r._status}</span></td>
+      <td>${r._stage}</td>
+      <td class="prog-cell">
+        <div class="prog-track"><div class="prog-fill ${sc}" style="width:${r._progress}%"></div></div>
+        <div class="prog-pct">${r._progress}%</div>
+      </td>
+      <td><span class="chev">▸</span></td>
+    </tr>
+    <tr class="detail ${isOpen?'open':''}" data-ref-detail="${r['SSL REF']}">
+      <td colspan="6">
+        <div class="detail-inner">
+          <div class="milestones">${fieldRowHTML(r)}</div>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  tbody.querySelectorAll('tr.row').forEach(tr=>{
+    tr.addEventListener('click', ()=>{
+      const ref = tr.getAttribute('data-ref');
+      if(state.open.has(ref)) state.open.delete(ref);
+      else state.open.add(ref);
+      render();
+    });
+  });
+}
+
+document.getElementById('search').addEventListener('input', e=>{
+  state.query = e.target.value;
+  render();
+});
+
+document.getElementById('chips').addEventListener('click', e=>{
+  const chip = e.target.closest('.chip');
+  if(!chip) return;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  chip.classList.add('active');
+  state.filter = chip.getAttribute('data-filter');
+  render();
+});
+
+document.querySelectorAll('thead th[data-key]').forEach(th=>{
+  th.addEventListener('click', ()=>{
+    const key = th.getAttribute('data-key');
+    if(state.sortKey === key) state.sortDir *= -1;
+    else { state.sortKey = key; state.sortDir = 1; }
+    document.querySelectorAll('thead th').forEach(t=>t.classList.remove('sorted'));
+    th.classList.add('sorted');
+    th.querySelector('.arrow').textContent = state.sortDir===1 ? '▾' : '▴';
+    render();
+  });
+});
+
+document.getElementById('ssl-filter').addEventListener('change', e=>{
+  state.sslRef = e.target.value;
+  render();
+});
+
+document.getElementById('shipper-filter').addEventListener('change', e=>{
+  state.shipperRef = e.target.value;
+  render();
+});
+
+document.getElementById('clear-filters').addEventListener('click', ()=>{
+  state.sslRef = '';
+  state.shipperRef = '';
+  state.query = '';
+  state.filter = 'All';
+  document.getElementById('ssl-filter').value = '';
+  document.getElementById('shipper-filter').value = '';
+  document.getElementById('search').value = '';
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  document.querySelector('.chip[data-filter="All"]').classList.add('active');
+  render();
+});
+
+renderRoute();
+populateFilters();
+computeStats();
+render();
+document.getElementById('gen-date').textContent = 'Page generated ' + new Date().toISOString().slice(0,10);
+</script>
+</body>
+</html>
